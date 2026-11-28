@@ -25,20 +25,13 @@ class GoogleSheetsAPI:
 
         Args:
             credentials_json_path: 服務帳號 JSON 文件路徑。
-                                  如果為 None，嘗試從環境變數 GOOGLE_SHEETS_CREDENTIALS_B64 (base64)
-                                  或 GOOGLE_SHEETS_CREDENTIALS (JSON 文件路徑) 讀取。
+                                  如果為 None，嘗試從環境變數 GOOGLE_SHEETS_CREDENTIALS 讀取。
         """
         self.service = None
         self.credentials = None
 
         if credentials_json_path is None:
-            # 優先嘗試 base64 編碼的環境變數
-            credentials_b64 = os.environ.get("GOOGLE_SHEETS_CREDENTIALS_B64")
-            if credentials_b64:
-                self._initialize_service_from_base64(credentials_b64)
-                return
-            
-            # 再嘗試 JSON 文件路徑環境變數
+            # 嘗試從環境變數讀取（Render Secret File）
             credentials_json_path = os.environ.get("GOOGLE_SHEETS_CREDENTIALS")
 
         if credentials_json_path is None:
@@ -48,7 +41,7 @@ class GoogleSheetsAPI:
         if credentials_json_path is None or not Path(credentials_json_path).exists():
             raise FileNotFoundError(
                 f"Google Sheets 認證文件不存在：{credentials_json_path}。"
-                "請提供 JSON 文件路徑或設置 GOOGLE_SHEETS_CREDENTIALS_B64 環境變數。"
+                "請提供 JSON 文件路徑或在 Render 設置 GOOGLE_SHEETS_CREDENTIALS Secret File。"
             )
 
         self._initialize_service(str(credentials_json_path))
@@ -62,22 +55,6 @@ class GoogleSheetsAPI:
             self.service = build("sheets", "v4", credentials=self.credentials)
         except Exception as e:
             raise RuntimeError(f"初始化 Google Sheets API 失敗：{e}")
-
-    def _initialize_service_from_base64(self, credentials_b64: str) -> None:
-        """從 base64 編碼的 JSON 初始化 Google Sheets 服務"""
-        import base64
-        try:
-            # Decode base64
-            credentials_json_str = base64.b64decode(credentials_b64).decode('utf-8')
-            credentials_dict = json.loads(credentials_json_str)
-            
-            # Create credentials from dictionary
-            self.credentials = Credentials.from_service_account_info(
-                credentials_dict, scopes=self.SCOPES
-            )
-            self.service = build("sheets", "v4", credentials=self.credentials)
-        except Exception as e:
-            raise RuntimeError(f"從 base64 環境變數初始化 Google Sheets API 失敗：{e}")
 
     def append_rows(
         self,
