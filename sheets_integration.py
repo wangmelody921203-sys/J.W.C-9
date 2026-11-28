@@ -215,26 +215,20 @@ def upload_speed_test_results(
     try:
         sheets_api = GoogleSheetsAPI(credentials_path)
 
-        # 準備要上傳的數據
+        # 準備要上傳的數據 - 只上傳實際的測試結果行
         rows = []
-
-        # 添加元數據行（時間戳、設備類型、備註）
-        rows.append(["測試時間", test_data.get("timestamp", "")])
-        rows.append(["設備類型", test_data.get("device_type", "")])
-        rows.append(["備註", test_data.get("remarks", "")])
-        rows.append([])  # 空行分隔
-
-        # 添加表頭
-        rows.append(["序號", "時間(ms)", "情緒結果", "準確度"])
 
         # 添加測試結果
         for i, result in enumerate(test_data.get("results", []), 1):
             rows.append(
                 [
                     str(i),
-                    str(result.get("時間ms", "")),
-                    result.get("情緒結果", ""),
-                    result.get("準確度", ""),
+                    test_data.get("timestamp", ""),  # 測試時間
+                    test_data.get("device_type", ""),  # 設備類型 (or test item)
+                    test_data.get("remarks", ""),  # 備註
+                    str(result.get("時間ms", "")),  # 時間(ms)
+                    result.get("情緒結果", ""),  # 情緒結果
+                    result.get("準確度", ""),  # 準確度
                 ]
             )
 
