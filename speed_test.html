@@ -590,22 +590,31 @@
           results: testResults
         };
 
+        console.log("上傳到 API:", `${API_BASE}/speed-test/upload`);
+        console.log("上傳數據:", payload);
+
         const response = await fetch(`${API_BASE}/speed-test/upload`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload)
         });
 
+        console.log("回應狀態:", response.status);
+
         const result = await response.json();
+        console.log("回應內容:", result);
 
         if (result.success) {
-          alert(`✅ 成功上傳！\n${result.message}`);
+          alert(`✅ 成功上傳！\n${result.message}\n\n請前往 Google Sheets 查看結果：\nhttps://docs.google.com/spreadsheets/d/1QWL3lkLLfw4m8lhPGaNQKVSqg9eBV5-W4xOnXsUI4z8`);
+          testResults = [];
+          saveResults();
+          updateDisplay();
         } else {
-          alert(`❌ 上傳失敗：${result.message || result.error}`);
+          alert(`❌ 上傳失敗：${result.message || result.error}\n\n提示：確保後端服務正在運行 (python api_server.py)`);
         }
       } catch (error) {
         console.error("上傳錯誤:", error);
-        alert(`❌ 上傳出錯：${error.message}`);
+        alert(`❌ 上傳出錯：${error.message}\n\n常見原因：\n1. 後端服務未運行\n2. API 地址不正確\n3. 網路連接問題\n\n可在控制台（F12）查看詳細錯誤。`);
       } finally {
         exportSheetsBtn.disabled = false;
         exportSheetsBtn.textContent = "📤 上傳到試算表";
