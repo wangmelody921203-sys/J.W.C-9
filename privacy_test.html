@@ -352,6 +352,11 @@
         <button id="export-json-btn" class="btn">📥 匯出 JSON</button>
         <button id="export-csv-btn" class="btn">📥 匯出 CSV</button>
         <button id="export-sheets-btn" class="btn">📤 上傳到試算表</button>
+        <button id="clear-btn" class="btn" style="background-color: var(--danger);">🗑️ 清除所有結果</button>
+      </div>
+      
+      <div style="margin-top: 12px; padding: 8px; background: var(--accent-soft); border-radius: 6px; font-size: 12px; color: var(--accent);">
+        💾 所有結果已自動保存。刷新頁面後結果不會消失。
       </div>
     </div>
 
@@ -465,8 +470,29 @@
     const exportJsonBtn = document.getElementById("export-json-btn");
     const exportCsvBtn = document.getElementById("export-csv-btn");
     const exportSheetsBtn = document.getElementById("export-sheets-btn");
+    const clearBtn = document.getElementById("clear-btn");
 
     let checkResults = [];
+
+    // 加載保存的結果
+    function loadSavedResults() {
+      const saved = localStorage.getItem("privacy-test-results");
+      if (saved) {
+        try {
+          checkResults = JSON.parse(saved);
+        } catch (e) {
+          console.error("無法載入保存的結果:", e);
+        }
+      }
+    }
+
+    // 保存結果到 localStorage
+    function saveResults() {
+      localStorage.setItem("privacy-test-results", JSON.stringify(checkResults));
+    }
+
+    // 頁面加載時載入保存的結果
+    loadSavedResults();
 
     // 執行隱私檢查
     function runPrivacyChecks() {
@@ -500,6 +526,7 @@
       });
 
       updateStats();
+      saveResults();  // 保存到 localStorage
     }
 
     // 更新統計
@@ -603,6 +630,16 @@
     exportJsonBtn.addEventListener("click", exportJSON);
     exportCsvBtn.addEventListener("click", exportCSV);
     exportSheetsBtn.addEventListener("click", exportToSheets);
+
+    // 清除所有結果
+    clearBtn.addEventListener("click", () => {
+      if (confirm("確定要清除所有保存的結果嗎？此操作無法撤銷。")) {
+        checkResults = [];
+        localStorage.removeItem("privacy-test-results");
+        runPrivacyChecks();  // 重新運行以更新顯示
+        alert("✅ 所有結果已清除。");
+      }
+    });
 
     // 初始化
     window.addEventListener("DOMContentLoaded", () => {
