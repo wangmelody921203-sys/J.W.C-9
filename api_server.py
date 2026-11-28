@@ -35,7 +35,7 @@ from emotion_camera import (
 from sheets_integration import upload_speed_test_results, upload_cognition_test_results, upload_privacy_test_results
 
 app = Flask(__name__)
-CORS(app)
+CORS(app, resources={r"/*": {"origins": "*", "methods": ["GET", "POST", "OPTIONS", "PUT", "DELETE"]}})
 
 _MODEL_PATH: Path | None = None
 _DETECTOR = None
