@@ -4665,82 +4665,49 @@ def feedback():
 @app.post("/speed-test/upload")
 def upload_speed_test():
     """上傳速度測試結果到 Google Sheets"""
-    try:
-        payload = request.get_json(silent=True) or {}
-
-        # 試算表配置
-        SPREADSHEET_ID = "1QWL3lkLLfw4m8lhPGaNQKVSqg9eBV5-W4xOnXsUI4z8"
-        SHEET_NAME = "速度驗證"
-
-        # 上傳到 Google Sheets
-        result = upload_speed_test_results(SPREADSHEET_ID, SHEET_NAME, payload)
-
-        response = jsonify(result)
-        response.headers["Access-Control-Allow-Origin"] = "*"
-        
-        if result.get("success"):
-            return response, 200
-        else:
-            return response, 500
-
-    except Exception as e:
-        app.logger.error(f"上傳速度測試結果失敗：{e}")
-        response = jsonify({"success": False, "error": str(e)})
-        response.headers["Access-Control-Allow-Origin"] = "*"
-        return response, 500
+    return _upload_verification_results(
+        upload_speed_test_results,
+        "1QWL3lkLLfw4m8lhPGaNQKVSqg9eBV5-W4xOnXsUI4z8",
+        "速度驗證",
+        "上傳速度測試結果失敗"
+    )
 
 
 @app.post("/cognition-test/upload")
 def upload_cognition_test():
     """上傳認知準確性驗證結果到 Google Sheets"""
-    try:
-        payload = request.get_json(silent=True) or {}
-
-        # 試算表配置
-        SPREADSHEET_ID = "1QWL3lkLLfw4m8lhPGaNQKVSqg9eBV5-W4xOnXsUI4z8"
-        SHEET_NAME = "認知準確性驗證"
-
-        # 上傳到 Google Sheets
-        result = upload_cognition_test_results(SPREADSHEET_ID, SHEET_NAME, payload)
-
-        response = jsonify(result)
-        response.headers["Access-Control-Allow-Origin"] = "*"
-        
-        if result.get("success"):
-            return response, 200
-        else:
-            return response, 500
-
-    except Exception as e:
-        app.logger.error(f"上傳認知準確性驗證結果失敗：{e}")
-        response = jsonify({"success": False, "error": str(e)})
-        response.headers["Access-Control-Allow-Origin"] = "*"
-        return response, 500
+    return _upload_verification_results(
+        upload_cognition_test_results,
+        "1QWL3lkLLfw4m8lhPGaNQKVSqg9eBV5-W4xOnXsUI4z8",
+        "認知準確性驗證",
+        "上傳認知準確性驗證結果失敗"
+    )
 
 
 @app.post("/privacy-test/upload")
 def upload_privacy_test():
     """上傳隱私驗證結果到 Google Sheets"""
+    return _upload_verification_results(
+        upload_privacy_test_results,
+        "1QWL3lkLLfw4m8lhPGaNQKVSqg9eBV5-W4xOnXsUI4z8",
+        "隱私驗證",
+        "上傳隱私驗證結果失敗"
+    )
+
+
+def _upload_verification_results(upload_func, spreadsheet_id, sheet_name, error_msg):
+    """通用驗證結果上傳函數"""
     try:
         payload = request.get_json(silent=True) or {}
-
-        # 試算表配置
-        SPREADSHEET_ID = "1QWL3lkLLfw4m8lhPGaNQKVSqg9eBV5-W4xOnXsUI4z8"
-        SHEET_NAME = "隱私驗證"
-
-        # 上傳到 Google Sheets
-        result = upload_privacy_test_results(SPREADSHEET_ID, SHEET_NAME, payload)
-
+        result = upload_func(spreadsheet_id, sheet_name, payload)
+        
         response = jsonify(result)
         response.headers["Access-Control-Allow-Origin"] = "*"
         
-        if result.get("success"):
-            return response, 200
-        else:
-            return response, 500
-
+        return response, 200 if result.get("success") else 500
+    
     except Exception as e:
-        app.logger.error(f"上傳隱私驗證結果失敗：{e}")
+        app.logger.error(f"{error_msg}：{e}")
         response = jsonify({"success": False, "error": str(e)})
         response.headers["Access-Control-Allow-Origin"] = "*"
         return response, 500
