@@ -31,7 +31,13 @@ class GoogleSheetsAPI:
         self.credentials = None
 
         if credentials_json_path is None:
-            # 嘗試從環境變數讀取（Render Secret File）
+            # 優先嘗試 JSON 字串環境變數（Render Environment Variable）
+            credentials_json = os.environ.get("GOOGLE_SHEETS_CREDENTIALS_JSON")
+            if credentials_json:
+                self._initialize_service_from_json_string(credentials_json)
+                return
+            
+            # 再嘗試文件路徑環境變數（Render Secret File）
             credentials_json_path = os.environ.get("GOOGLE_SHEETS_CREDENTIALS")
 
         if credentials_json_path is None:
@@ -41,7 +47,7 @@ class GoogleSheetsAPI:
         if credentials_json_path is None or not Path(credentials_json_path).exists():
             raise FileNotFoundError(
                 f"Google Sheets 認證文件不存在：{credentials_json_path}。"
-                "請提供 JSON 文件路徑或在 Render 設置 GOOGLE_SHEETS_CREDENTIALS Secret File。"
+                "請設置 GOOGLE_SHEETS_CREDENTIALS_JSON 環境變數或在 Render 設置 Secret File。"
             )
 
         self._initialize_service(str(credentials_json_path))
@@ -55,6 +61,17 @@ class GoogleSheetsAPI:
             self.service = build("sheets", "v4", credentials=self.credentials)
         except Exception as e:
             raise RuntimeError(f"初始化 Google Sheets API 失敗：{e}")
+
+    def _initialize_service_from_json_string(self, credentials_json: str) -> None:
+        """從 JSON 字串初始化 Google Sheets 服務"""
+        try:
+            credentials_dict = json.loads(credentials_json)
+            self.credentials = Credentials.from_service_account_info(
+                credentials_dict, scopes=self.SCOPES
+            )
+            self.service = build("sheets", "v4", credentials=self.credentials)
+        except Exception as e:
+            raise RuntimeError(f"從 JSON 字串初始化 Google Sheets API 失敗：{e}")
 
     def append_rows(
         self,
