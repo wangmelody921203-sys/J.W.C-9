@@ -35,7 +35,7 @@ from emotion_camera import (
 from sheets_integration import upload_speed_test_results, upload_cognition_test_results, upload_privacy_test_results
 
 app = Flask(__name__)
-CORS(app, resources={r"/*": {"origins": "*", "methods": ["GET", "POST", "OPTIONS", "PUT", "DELETE"]}})
+CORS(app)
 
 _MODEL_PATH: Path | None = None
 _DETECTOR = None
@@ -4675,14 +4675,19 @@ def upload_speed_test():
         # 上傳到 Google Sheets
         result = upload_speed_test_results(SPREADSHEET_ID, SHEET_NAME, payload)
 
+        response = jsonify(result)
+        response.headers["Access-Control-Allow-Origin"] = "*"
+        
         if result.get("success"):
-            return jsonify(result), 200
+            return response, 200
         else:
-            return jsonify(result), 500
+            return response, 500
 
     except Exception as e:
         app.logger.error(f"上傳速度測試結果失敗：{e}")
-        return jsonify({"success": False, "error": str(e)}), 500
+        response = jsonify({"success": False, "error": str(e)})
+        response.headers["Access-Control-Allow-Origin"] = "*"
+        return response, 500
 
 
 @app.post("/cognition-test/upload")
@@ -4698,14 +4703,19 @@ def upload_cognition_test():
         # 上傳到 Google Sheets
         result = upload_cognition_test_results(SPREADSHEET_ID, SHEET_NAME, payload)
 
+        response = jsonify(result)
+        response.headers["Access-Control-Allow-Origin"] = "*"
+        
         if result.get("success"):
-            return jsonify(result), 200
+            return response, 200
         else:
-            return jsonify(result), 500
+            return response, 500
 
     except Exception as e:
         app.logger.error(f"上傳認知準確性驗證結果失敗：{e}")
-        return jsonify({"success": False, "error": str(e)}), 500
+        response = jsonify({"success": False, "error": str(e)})
+        response.headers["Access-Control-Allow-Origin"] = "*"
+        return response, 500
 
 
 @app.post("/privacy-test/upload")
@@ -4721,14 +4731,19 @@ def upload_privacy_test():
         # 上傳到 Google Sheets
         result = upload_privacy_test_results(SPREADSHEET_ID, SHEET_NAME, payload)
 
+        response = jsonify(result)
+        response.headers["Access-Control-Allow-Origin"] = "*"
+        
         if result.get("success"):
-            return jsonify(result), 200
+            return response, 200
         else:
-            return jsonify(result), 500
+            return response, 500
 
     except Exception as e:
         app.logger.error(f"上傳隱私驗證結果失敗：{e}")
-        return jsonify({"success": False, "error": str(e)}), 500
+        response = jsonify({"success": False, "error": str(e)})
+        response.headers["Access-Control-Allow-Origin"] = "*"
+        return response, 500
 
 
 if __name__ == "__main__":
