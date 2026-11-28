@@ -2876,116 +2876,6 @@
       }
     }
 
-    async function checkAndDisplayVerificationPanel(userId) {
-      try {
-        const { data, error } = await supabaseClient
-          .from("user_preferences")
-          .select("role, is_verification_enabled")
-          .eq("user_id", userId)
-          .single();
-
-        if (error) {
-          console.log("無法查詢用戶角色，驗證系統隱藏", error);
-          hideVerificationPanel();
-          return;
-        }
-
-        if (data && data.role === "TEST_ACCOUNT" && data.is_verification_enabled) {
-          showVerificationPanel();
-        } else {
-          hideVerificationPanel();
-        }
-      } catch (err) {
-        console.error("檢查驗證系統時出錯", err);
-        hideVerificationPanel();
-      }
-    }
-
-    function showVerificationPanel() {
-      let panel = document.getElementById("verification-panel");
-      if (!panel) {
-        panel = document.createElement("div");
-        panel.id = "verification-panel";
-        panel.style.cssText = `
-          position: fixed;
-          top: 20px;
-          right: 20px;
-          background: rgba(50, 217, 124, 0.1);
-          border: 2px solid rgba(50, 217, 124, 0.4);
-          border-radius: 12px;
-          padding: 16px;
-          max-width: 320px;
-          z-index: 1000;
-          box-shadow: 0 8px 32px rgba(50, 217, 124, 0.15);
-          font-family: inherit;
-          color: #d4f8e8;
-        `;
-        panel.innerHTML = `
-          <div style="font-weight: 700; font-size: 14px; margin-bottom: 10px;">
-            🧪 驗證系統（測試帳號）
-          </div>
-          <div style="font-size: 12px; color: #bfe8d1; margin-bottom: 12px;">
-            此面板僅在測試帳號上顯示
-          </div>
-          <div style="display: flex; gap: 8px; flex-direction: column;">
-            <button id="verification-speed-btn" style="
-              padding: 8px 12px;
-              border-radius: 8px;
-              border: 1px solid rgba(50, 217, 124, 0.3);
-              background: rgba(50, 217, 124, 0.15);
-              color: #d4f8e8;
-              cursor: pointer;
-              font-size: 12px;
-              font-weight: 600;
-              transition: all 0.2s ease;
-            ">⚡ 速度驗證</button>
-            <button id="verification-accuracy-btn" style="
-              padding: 8px 12px;
-              border-radius: 8px;
-              border: 1px solid rgba(50, 217, 124, 0.3);
-              background: rgba(50, 217, 124, 0.15);
-              color: #d4f8e8;
-              cursor: pointer;
-              font-size: 12px;
-              font-weight: 600;
-              transition: all 0.2s ease;
-            ">🎯 認知準確性驗證</button>
-            <button id="verification-privacy-btn" style="
-              padding: 8px 12px;
-              border-radius: 8px;
-              border: 1px solid rgba(50, 217, 124, 0.3);
-              background: rgba(50, 217, 124, 0.15);
-              color: #d4f8e8;
-              cursor: pointer;
-              font-size: 12px;
-              font-weight: 600;
-              transition: all 0.2s ease;
-            ">🔒 隱私驗證</button>
-          </div>
-        `;
-        document.body.appendChild(panel);
-
-        document.getElementById("verification-speed-btn").addEventListener("click", () => {
-          alert("⚡ 速度驗證\n\n此功能將於後續開發。");
-        });
-        document.getElementById("verification-accuracy-btn").addEventListener("click", () => {
-          alert("🎯 認知準確性驗證\n\n此功能將於後續開發。");
-        });
-        document.getElementById("verification-privacy-btn").addEventListener("click", () => {
-          alert("🔒 隱私驗證\n\n此功能將於後續開發。");
-        });
-      }
-      panel.style.display = "";
-    }
-
-    function hideVerificationPanel() {
-      const panel = document.getElementById("verification-panel");
-      if (panel) {
-        panel.style.display = "none";
-      }
-    }
-
-
     async function handleAuthAction(type) {
       if (!supabaseClient) {
         alert("尚未設定 Supabase Publishable Key。請先更新 scan.html 的 SUPABASE_PUBLISHABLE_KEY。");
@@ -3057,7 +2947,7 @@
         petHandleAuthStateChange();
       }
 
-      supabaseClient.auth.onAuthStateChange(async (_event, session) => {
+      supabaseClient.auth.onAuthStateChange((_event, session) => {
         currentSession = session;
         try {
           const token = String(currentSession?.access_token || "").trim();
@@ -3073,13 +2963,9 @@
           setAuthState(`帳戶：${currentSession.user.email}`);
           syncMoodDiaryToCloud(false);
           fetchCloudDiaryEntries(false);
-          
-          // 檢查用戶是否是測試帳號
-          await checkAndDisplayVerificationPanel(currentSession.user.id);
         } else {
           setAuthState("帳戶：未登入");
           renderDiaryEntries([]);
-          hideVerificationPanel();
         }
         updateAuthButtons();
         if (typeof petHandleAuthStateChange === "function") {
