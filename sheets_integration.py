@@ -248,6 +248,112 @@ def upload_speed_test_results(
         }
 
 
+def upload_cognition_test_results(
+    spreadsheet_id: str,
+    sheet_name: str,
+    test_data: dict,
+    credentials_path: Optional[str | Path] = None,
+) -> dict:
+    """
+    上傳認知準確性驗證結果到 Google Sheets
+
+    Args:
+        spreadsheet_id: 試算表 ID
+        sheet_name: 工作表名稱
+        test_data: 包含測試結果的字典
+            - timestamp: ISO 格式的時間戳
+            - results: 包含測試結果的列表（每個項目有 序號、預期情緒、識別結果、置信度、結果）
+        credentials_path: 認證文件路徑
+
+    Returns:
+        上傳結果字典
+    """
+    try:
+        sheets_api = GoogleSheetsAPI(credentials_path)
+
+        rows = []
+
+        # 添加測試結果 - 認知測試有不同的列結構
+        for result in test_data.get("results", []):
+            rows.append(
+                [
+                    str(result.get("序號", "")),
+                    test_data.get("timestamp", ""),  # 測試時間
+                    result.get("預期情緒", ""),  # 測試項目
+                    str(result.get("置信度", "")),  # 時間(ms) - 用置信度替代
+                    result.get("識別結果", ""),  # 情緒結果
+                    result.get("結果", ""),  # 準確度
+                    "",  # 備註
+                ]
+            )
+
+        response = sheets_api.append_rows(spreadsheet_id, sheet_name, rows)
+
+        return {
+            "success": True,
+            "message": f"成功上傳 {len(test_data.get('results', []))} 筆認知驗證結果",
+            "response": response,
+        }
+    except Exception as e:
+        return {
+            "success": False,
+            "message": str(e),
+            "error": str(e),
+        }
+
+
+def upload_privacy_test_results(
+    spreadsheet_id: str,
+    sheet_name: str,
+    test_data: dict,
+    credentials_path: Optional[str | Path] = None,
+) -> dict:
+    """
+    上傳隱私驗證結果到 Google Sheets
+
+    Args:
+        spreadsheet_id: 試算表 ID
+        sheet_name: 工作表名稱
+        test_data: 包含測試結果的字典
+            - timestamp: ISO 格式的時間戳
+            - results: 包含測試結果的列表（每個項目有 id、title、passed）
+        credentials_path: 認證文件路徑
+
+    Returns:
+        上傳結果字典
+    """
+    try:
+        sheets_api = GoogleSheetsAPI(credentials_path)
+
+        rows = []
+
+        # 添加測試結果 - 隱私測試有不同的列結構
+        for i, result in enumerate(test_data.get("results", []), 1):
+            rows.append(
+                [
+                    str(i),
+                    test_data.get("timestamp", ""),  # 測試時間
+                    result.get("title", ""),  # 檢查項目
+                    "通過" if result.get("passed", False) else "失敗",  # 檢查結果
+                    result.get("id", ""),  # 詳細信息
+                ]
+            )
+
+        response = sheets_api.append_rows(spreadsheet_id, sheet_name, rows)
+
+        return {
+            "success": True,
+            "message": f"成功上傳 {len(test_data.get('results', []))} 筆隱私驗證結果",
+            "response": response,
+        }
+    except Exception as e:
+        return {
+            "success": False,
+            "message": str(e),
+            "error": str(e),
+        }
+
+
 if __name__ == "__main__":
     # 測試用例
     test_spreadsheet_id = "1QWL3lkLLfw4m8lhPGaNQKVSqg9eBV5-W4xOnXsUI4z8"

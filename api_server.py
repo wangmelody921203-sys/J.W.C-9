@@ -32,7 +32,7 @@ from emotion_camera import (
     rebalance_probabilities,
     resolve_emotion_label,
 )
-from sheets_integration import upload_speed_test_results
+from sheets_integration import upload_speed_test_results, upload_cognition_test_results, upload_privacy_test_results
 
 app = Flask(__name__)
 CORS(app)
@@ -4696,7 +4696,7 @@ def upload_cognition_test():
         SHEET_NAME = "認知準確性驗證"
 
         # 上傳到 Google Sheets
-        result = upload_speed_test_results(SPREADSHEET_ID, SHEET_NAME, payload)
+        result = upload_cognition_test_results(SPREADSHEET_ID, SHEET_NAME, payload)
 
         if result.get("success"):
             return jsonify(result), 200
@@ -4719,7 +4719,7 @@ def upload_privacy_test():
         SHEET_NAME = "隱私驗證"
 
         # 上傳到 Google Sheets
-        result = upload_speed_test_results(SPREADSHEET_ID, SHEET_NAME, payload)
+        result = upload_privacy_test_results(SPREADSHEET_ID, SHEET_NAME, payload)
 
         if result.get("success"):
             return jsonify(result), 200
