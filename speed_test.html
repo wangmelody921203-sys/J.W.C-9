@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>速度驗證 - EmotionSense AI</title>
+  <style>
+    :root {
+      --bg: #06080d;
+      --bg-soft: #0c1017;
+      --panel: rgba(13, 18, 27, 0.72);
+      --panel-strong: rgba(10, 15, 23, 0.84);
+      --border: rgba(255, 255, 255, 0.08);
+      --accent: #32d97c;
+      --accent-soft: rgba(50, 217, 124, 0.18);
+      --text: #eef2f7;
+      --muted: #94a3b8;
+      --danger: #f87171;
+      --shadow: 0 24px 64px rgba(0, 0, 0, 0.42);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+    }
+
+    body {
+      font-family: "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(50, 217, 124, 0.12), transparent 28%),
+        radial-gradient(circle at 85% 20%, rgba(59, 130, 246, 0.08), transparent 22%),
+        linear-gradient(180deg, #05070b 0%, #090d14 100%);
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image: linear-gradient(rgba(255, 255, 255, 0.015) 1px, transparent 1px);
+      background-size: 100% 4px;
+      opacity: 0.18;
+      pointer-events: none;
+    }
+
+    .page {
+      width: min(1120px, calc(100% - 32px));
+      margin: 28px auto 48px;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+
+    .header h1 {
+      font-size: 32px;
+      font-weight: 700;
+      margin: 0 0 12px;
+      letter-spacing: -0.02em;
+    }
+
+    .header p {
+      font-size: 14px;
+      color: var(--muted);
+      margin: 0;
+    }
+
+    .content {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      margin-bottom: 24px;
+    }
+
+    @media (max-width: 768px) {
+      .content {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .section {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .section h2 {
+      font-size: 16px;
+      font-weight: 600;
+      margin: 0 0 16px;
+      color: var(--accent);
+    }
+
+    .camera-container {
+      position: relative;
+      background: var(--bg-soft);
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 16px;
+      aspect-ratio: 4 / 3;
+    }
+
+    #camera-video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .btn {
+      display: inline-block;
+      padding: 10px 16px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(50, 217, 124, 0.12);
+      color: var(--text);
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-weight: 600;
+    }
+
+    .btn:hover {
+      background: rgba(50, 217, 124, 0.24);
+      border-color: var(--accent);
+    }
+
+    .btn-danger {
+      background: rgba(248, 113, 113, 0.12);
+      border-color: rgba(248, 113, 113, 0.3);
+      color: #fca5a5;
+    }
+
+    .btn-danger:hover {
+      background: rgba(248, 113, 113, 0.24);
+      border-color: var(--danger);
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .stat-box {
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .results-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      margin-bottom: 16px;
+      max-height: 300px;
+      overflow-y: auto;
+      display: block;
+    }
+
+    .results-table thead {
+      display: table;
+      width: 100%;
+      table-layout: fixed;
+      background: var(--bg-soft);
+      border-bottom: 2px solid var(--border);
+    }
+
+    .results-table tbody {
+      display: block;
+      max-height: 240px;
+      overflow-y: auto;
+    }
+
+    .results-table tr {
+      display: table;
+      width: 100%;
+      table-layout: fixed;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .results-table th,
+    .results-table td {
+      padding: 8px;
+      text-align: left;
+      word-break: break-word;
+    }
+
+    .results-table th {
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    .results-table td {
+      color: var(--text);
+    }
+
+    .input-group {
+      margin-bottom: 12px;
+    }
+
+    .input-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--muted);
+    }
+
+    .input-group input,
+    .input-group select {
+      width: 100%;
+      padding: 8px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      font-size: 13px;
+    }
+
+    .input-group input:focus,
+    .input-group select:focus {
+      outline: none;
+      border-color: var(--accent);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .timer {
+      text-align: center;
+      font-size: 48px;
+      font-weight: 700;
+      color: var(--accent);
+      margin: 20px 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .emotion-detected {
+      text-align: center;
+      font-size: 24px;
+      font-weight: 600;
+      color: var(--accent);
+      padding: 12px;
+      background: var(--accent-soft);
+      border-radius: 8px;
+      margin-bottom: 16px;
+    }
+
+    .export-buttons {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .export-buttons .btn {
+      flex: 1;
+      min-width: 120px;
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="header">
+      <h1>⏱️ 速度驗證</h1>
+      <p>測試情緒識別系統的反應速度（30+3 次測量）</p>
+    </div>
+
+    <div class="content">
+      <!-- 左側：相機和測試 -->
+      <div class="section">
+        <h2>🎥 鏡頭掃描</h2>
+        <div class="camera-container">
+          <video id="camera-video" autoplay playsinline muted></video>
+        </div>
+
+        <div class="stats">
+          <div class="stat-box">
+            <div class="stat-label">已測量</div>
+            <div class="stat-value" id="count-measured">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">平均時間</div>
+            <div class="stat-value" id="avg-time">0ms</div>
+          </div>
+        </div>
+
+        <div class="timer" id="detection-timer" style="display: none;">0.00s</div>
+        <div class="emotion-detected" id="emotion-detected" style="display: none;"></div>
+
+        <div style="display: flex; gap: 8px; margin-bottom: 16px;">
+          <button id="start-test-btn" class="btn" style="flex: 1;">開始測試</button>
+          <button id="stop-test-btn" class="btn btn-danger" style="flex: 1; display: none;">停止測試</button>
+        </div>
+
+        <div class="input-group">
+          <label>設備類型</label>
+          <select id="device-type">
+            <option value="筆記型電腦">筆記型電腦</option>
+            <option value="桌上型電腦">桌上型電腦</option>
+            <option value="平板">平板</option>
+            <option value="手機">手機</option>
+            <option value="其他">其他</option>
+          </select>
+        </div>
+
+        <div class="input-group">
+          <label>備註</label>
+          <input type="text" id="test-remarks" placeholder="例如：光線充足、距離30cm" />
+        </div>
+      </div>
+
+      <!-- 右側：結果表 -->
+      <div class="section">
+        <h2>📊 測試結果</h2>
+        <div class="results-table">
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 15%;">序號</th>
+                <th style="width: 25%;">時間(ms)</th>
+                <th style="width: 35%;">情緒結果</th>
+                <th style="width: 25%;">準確度</th>
+              </tr>
+            </thead>
+            <tbody id="results-tbody">
+            </tbody>
+          </table>
+        </div>
+
+        <div class="export-buttons">
+          <button id="export-json-btn" class="btn">📥 匯出 JSON</button>
+          <button id="export-csv-btn" class="btn">📥 匯出 CSV</button>
+          <button id="export-sheets-btn" class="btn">📤 上傳到試算表</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 配置
+    const API_BASE = new URLSearchParams(window.location.search).get("api") || "http://127.0.0.1:5000";
+    const DETECT_API_BASE = new URLSearchParams(window.location.search).get("detectApi") || API_BASE;
+    const TARGET_MEASUREMENTS = 33; // 30 + 3
+
+    // DOM 元素
+    const cameraVideo = document.getElementById("camera-video");
+    const startTestBtn = document.getElementById("start-test-btn");
+    const stopTestBtn = document.getElementById("stop-test-btn");
+    const countMeasured = document.getElementById("count-measured");
+    const avgTime = document.getElementById("avg-time");
+    const detectionTimer = document.getElementById("detection-timer");
+    const emotionDetected = document.getElementById("emotion-detected");
+    const resultsTbody = document.getElementById("results-tbody");
+    const deviceTypeSelect = document.getElementById("device-type");
+    const testRemarksInput = document.getElementById("test-remarks");
+    const exportJsonBtn = document.getElementById("export-json-btn");
+    const exportCsvBtn = document.getElementById("export-csv-btn");
+    const exportSheetsBtn = document.getElementById("export-sheets-btn");
+
+    // 測試數據
+    let testResults = [];
+    let isTesting = false;
+    let captureTimer = null;
+    let frameCount = 0;
+    let detectionStartTime = null;
+
+    // 初始化相機
+    async function initCamera() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } }
+        });
+        cameraVideo.srcObject = stream;
+      } catch (error) {
+        console.error("無法訪問相機:", error);
+        alert("無法訪問相機。請確保已授予相機權限。");
+      }
+    }
+
+    // 偵測幀
+    async function detectFrame() {
+      if (!cameraVideo.readyState === cameraVideo.HAVE_ENOUGH_DATA) {
+        return;
+      }
+
+      frameCount++;
+
+      const canvas = document.createElement("canvas");
+      canvas.width = cameraVideo.videoWidth;
+      canvas.height = cameraVideo.videoHeight;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(cameraVideo, 0, 0);
+      const imageData = canvas.toDataURL("image/jpeg");
+
+      try {
+        const detectionStart = performance.now();
+        const response = await fetch(`${DETECT_API_BASE}/detect`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ image: imageData })
+        });
+
+        if (!response.ok) {
+          console.error("偵測失敗:", response.status);
+          return;
+        }
+
+        const data = await response.json();
+        const detectionEnd = performance.now();
+        const detectionTime = detectionEnd - detectionStart;
+
+        if (data.emotion && testResults.length < TARGET_MEASUREMENTS) {
+          const result = {
+            序號: testResults.length + 1,
+            時間ms: Math.round(detectionTime),
+            情緒結果: data.emotion,
+            準確度: data.confidence ? (data.confidence * 100).toFixed(1) + "%" : "N/A"
+          };
+
+          testResults.push(result);
+          updateDisplay();
+
+          // 顯示偵測到的情緒
+          emotionDetected.textContent = `偵測到: ${data.emotion} (${detectionTime.toFixed(1)}ms)`;
+          emotionDetected.style.display = "block";
+          setTimeout(() => {
+            emotionDetected.style.display = "none";
+          }, 1000);
+
+          // 如果達到目標測量數，停止測試
+          if (testResults.length === TARGET_MEASUREMENTS) {
+            stopTest();
+          }
+        }
+      } catch (error) {
+        console.error("偵測錯誤:", error);
+      }
+    }
+
+    // 開始測試
+    function startTest() {
+      testResults = [];
+      frameCount = 0;
+      isTesting = true;
+
+      startTestBtn.style.display = "none";
+      stopTestBtn.style.display = "inline-block";
+      detectionTimer.style.display = "block";
+
+      resultsTbody.innerHTML = "";
+      updateDisplay();
+
+      // 每 850ms 進行一次偵測
+      captureTimer = setInterval(detectFrame, 850);
+    }
+
+    // 停止測試
+    function stopTest() {
+      isTesting = false;
+      if (captureTimer) {
+        clearInterval(captureTimer);
+        captureTimer = null;
+      }
+
+      startTestBtn.style.display = "inline-block";
+      stopTestBtn.style.display = "none";
+      detectionTimer.style.display = "none";
+    }
+
+    // 更新顯示
+    function updateDisplay() {
+      countMeasured.textContent = testResults.length;
+
+      if (testResults.length > 0) {
+        const totalTime = testResults.reduce((sum, r) => sum + r.時間ms, 0);
+        const average = Math.round(totalTime / testResults.length);
+        avgTime.textContent = average + "ms";
+      }
+
+      resultsTbody.innerHTML = testResults.map(r => `
+        <tr>
+          <td>${r.序號}</td>
+          <td>${r.時間ms}</td>
+          <td>${r.情緒結果}</td>
+          <td>${r.準確度}</td>
+        </tr>
+      `).join("");
+    }
+
+    // 匯出 JSON
+    function exportJSON() {
+      const data = {
+        測試時間: new Date().toISOString(),
+        設備類型: deviceTypeSelect.value,
+        備註: testRemarksInput.value,
+        測試結果: testResults
+      };
+
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `速度驗證_${Date.now()}.json`;
+      a.click();
+    }
+
+    // 匯出 CSV
+    function exportCSV() {
+      let csv = "測試時間,設備類型,備註\n";
+      csv += `"${new Date().toISOString()}","${deviceTypeSelect.value}","${testRemarksInput.value}"\n\n`;
+      csv += "序號,時間(ms),情緒結果,準確度\n";
+
+      testResults.forEach(r => {
+        csv += `${r.序號},${r.時間ms},"${r.情緒結果}",${r.準確度}\n`;
+      });
+
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `速度驗證_${Date.now()}.csv`;
+      a.click();
+    }
+
+    // 上傳到試算表（稍後整合 Google Sheets API）
+    async function exportToSheets() {
+      if (testResults.length === 0) {
+        alert("沒有測試結果可以上傳。");
+        return;
+      }
+
+      try {
+        exportSheetsBtn.disabled = true;
+        exportSheetsBtn.textContent = "上傳中...";
+
+        const payload = {
+          timestamp: new Date().toISOString(),
+          device_type: deviceTypeSelect.value,
+          remarks: testRemarksInput.value,
+          results: testResults
+        };
+
+        const response = await fetch(`${API_BASE}/speed-test/upload`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+          alert(`✅ 成功上傳！\n${result.message}`);
+        } else {
+          alert(`❌ 上傳失敗：${result.message || result.error}`);
+        }
+      } catch (error) {
+        console.error("上傳錯誤:", error);
+        alert(`❌ 上傳出錯：${error.message}`);
+      } finally {
+        exportSheetsBtn.disabled = false;
+        exportSheetsBtn.textContent = "📤 上傳到試算表";
+      }
+    }
+
+    // 事件監聽
+    startTestBtn.addEventListener("click", startTest);
+    stopTestBtn.addEventListener("click", stopTest);
+    exportJsonBtn.addEventListener("click", exportJSON);
+    exportCsvBtn.addEventListener("click", exportCSV);
+    exportSheetsBtn.addEventListener("click", exportToSheets);
+
+    // 頁面加載時初始化
+    window.addEventListener("DOMContentLoaded", initCamera);
+  </script>
+</body>
+</html>

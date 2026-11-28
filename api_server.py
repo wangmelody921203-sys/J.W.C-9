@@ -32,6 +32,7 @@ from emotion_camera import (
     rebalance_probabilities,
     resolve_emotion_label,
 )
+from sheets_integration import upload_speed_test_results
 
 app = Flask(__name__)
 CORS(app)
@@ -4654,6 +4655,80 @@ def feedback():
 
     _append_pending_feedback(record)
     return jsonify({"ok": True, "stored": "local", "flushed_pending": flushed_pending}), 202
+
+
+# ──────────────────────────────────────────────
+# Google Sheets API 整合
+# ──────────────────────────────────────────────
+
+
+@app.post("/speed-test/upload")
+def upload_speed_test():
+    """上傳速度測試結果到 Google Sheets"""
+    try:
+        payload = request.get_json(silent=True) or {}
+
+        # 試算表配置
+        SPREADSHEET_ID = "1QWL3lkLLfw4m8lhPGaNQKVSqg9eBV5-W4xOnXsUI4z8"
+        SHEET_NAME = "速度驗證"
+
+        # 上傳到 Google Sheets
+        result = upload_speed_test_results(SPREADSHEET_ID, SHEET_NAME, payload)
+
+        if result.get("success"):
+            return jsonify(result), 200
+        else:
+            return jsonify(result), 500
+
+    except Exception as e:
+        app.logger.error(f"上傳速度測試結果失敗：{e}")
+        return jsonify({"success": False, "error": str(e)}), 500
+
+
+@app.post("/cognition-test/upload")
+def upload_cognition_test():
+    """上傳認知準確性驗證結果到 Google Sheets"""
+    try:
+        payload = request.get_json(silent=True) or {}
+
+        # 試算表配置
+        SPREADSHEET_ID = "1QWL3lkLLfw4m8lhPGaNQKVSqg9eBV5-W4xOnXsUI4z8"
+        SHEET_NAME = "認知準確性驗證"
+
+        # 上傳到 Google Sheets
+        result = upload_speed_test_results(SPREADSHEET_ID, SHEET_NAME, payload)
+
+        if result.get("success"):
+            return jsonify(result), 200
+        else:
+            return jsonify(result), 500
+
+    except Exception as e:
+        app.logger.error(f"上傳認知準確性驗證結果失敗：{e}")
+        return jsonify({"success": False, "error": str(e)}), 500
+
+
+@app.post("/privacy-test/upload")
+def upload_privacy_test():
+    """上傳隱私驗證結果到 Google Sheets"""
+    try:
+        payload = request.get_json(silent=True) or {}
+
+        # 試算表配置
+        SPREADSHEET_ID = "1QWL3lkLLfw4m8lhPGaNQKVSqg9eBV5-W4xOnXsUI4z8"
+        SHEET_NAME = "隱私驗證"
+
+        # 上傳到 Google Sheets
+        result = upload_speed_test_results(SPREADSHEET_ID, SHEET_NAME, payload)
+
+        if result.get("success"):
+            return jsonify(result), 200
+        else:
+            return jsonify(result), 500
+
+    except Exception as e:
+        app.logger.error(f"上傳隱私驗證結果失敗：{e}")
+        return jsonify({"success": False, "error": str(e)}), 500
 
 
 if __name__ == "__main__":

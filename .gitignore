@@ -15,6 +15,7 @@ emotion_output/
 # 敏感設定
 .env
 spotify_config.php
+*.json  # Google Cloud credentials and other sensitive JSON files
 
 # 系統
 .DS_Store
