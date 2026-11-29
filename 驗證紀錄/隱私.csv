@@ -1,0 +1,5 @@
+﻿檢查項目,怎麼檢查,結果,截圖檔名
+程式碼,在 GitHub 打開 Render 上處理影格的函式，確認影像只在記憶體運算、沒有存檔、沒有寫進資料庫；記下檔名與行號,api_server.py 第 4004–4072 行 detect()：影格 base64 解碼後用 cv2.imdecode 在記憶體轉成陣列運算，只回傳情緒機率 JSON；全檔沒有 imwrite／imencode／任何存檔，/detect 也沒有寫進資料庫,隱私_程式碼.png
+Supabase 資料表,做完速度與辨識（掃描超過 50 次）後，打開資料表，確認欄位只有情緒機率、時間等，沒有影像,mood_entries 只有 8 個欄位：id、user_id、client_entry_id、detected_at、emotion、share（情緒機率）、songs、created_at，沒有影像或影像網址欄位；全 public schema 查 image／photo／frame／blob／bytea 欄位回傳 0 列；資料表 363 筆，皆為掃描後寫入的情緒與時間,隱私_Supabase.png、隱私_Supabase_資料.png、隱私_Supabase_SQL.png
+Render Logs,同一時間打開 Render 的 Logs，確認沒有印出影像內容,掃描 3 次期間，Logs 只有 POST /detect 200（回應 512／516／483 bytes，即情緒機率 JSON），沒有 request body、base64 或影像內容；其餘紀錄為路徑、狀態碼、來源網址與 User-Agent,隱私_RenderLogs.png
+Network 流量,Chrome 按 F12 打開 Network 面板，掃描一次，確認影格只送到自己的 Render 網址,Network 只有 1 筆 fetch：POST https://j-w-c-9.onrender.com/detect，Status 200，Remote Address j-w-c-9.onrender.com:443（HTTPS），無其他網域；Request Payload 為 JPEG base64（resource size 54.1 kB），Response 僅情緒機率 JSON,隱私_Network.png
