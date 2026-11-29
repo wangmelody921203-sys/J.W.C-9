@@ -1,5 +1,21 @@
 # OpenCV 人臉情緒辨識原型
 
+> **隱私驗證（2026-11-29，4/4 完成）**：影格經 HTTPS 上傳至自有 Render 伺服器即時運算，運算後不寫入磁碟、log 或資料庫。
+> [原始紀錄（CSV）](驗證紀錄/隱私.csv) · [完整證據、行號與問答預備](驗證紀錄/隱私檢查紀錄.md)
+
+## 隱私驗證：影像有沒有留下來
+
+| 檢查 | 看到什麼 | 截圖 |
+| --- | --- | --- |
+| 程式碼 | [`api_server.py` 第 4004–4072 行 `detect()`](https://github.com/wangmelody921203-sys/J.W.C-9/blob/main/api_server.py#L4004-L4072)：影格 base64 解碼後只在記憶體運算並回傳 JSON；全檔沒有 `imwrite`／存檔／資料庫寫入 | [隱私_程式碼.png](驗證紀錄/截圖/隱私_程式碼.png) |
+| Supabase | `mood_entries` 只有 8 個欄位，沒有影像或影像網址；全 public schema 查 `image/photo/frame/blob/bytea` 回傳 0 列（363 筆紀錄） | [Definition](驗證紀錄/截圖/隱私_Supabase.png) · [資料](驗證紀錄/截圖/隱私_Supabase_資料.png) · [SQL 0 rows](驗證紀錄/截圖/隱私_Supabase_SQL.png) |
+| Render Logs | 3 次 `POST /detect 200`，回應只有 483–516 bytes 的情緒機率 JSON，沒有影像內容 | [隱私_RenderLogs.png](驗證紀錄/截圖/隱私_RenderLogs.png) |
+| Network | 只有 1 筆 fetch：`POST https://j-w-c-9.onrender.com/detect`，Remote Address `j-w-c-9.onrender.com:443`，沒有第三方網域 | [隱私_Network.png](驗證紀錄/截圖/隱私_Network.png) |
+
+全部原始紀錄在 [`驗證紀錄/`](驗證紀錄/) 資料夾；四項檢查的經過、SQL 語法與可能被追問的問題都寫在 [隱私檢查紀錄.md](驗證紀錄/隱私檢查紀錄.md)。
+
+> 請注意：影格確實有經 HTTPS 上傳到自己的 Render 伺服器才能即時辨識，這裡證明的是「上傳後不留存」，不是「沒有上傳」。
+
 這個原型會做三件事：
 
 1. 開啟電腦攝影機
