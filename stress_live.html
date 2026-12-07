@@ -487,15 +487,21 @@
 
     // 畫面即時更新；上傳不阻塞讀取，且最多每秒一次、前一筆未完成則略過，避免資料堆積造成延遲
     function reportSensorValue(value) {
+      console.log(`[STRESS] reportSensorValue called with: ${value}`);
       const payload = payloadFromSensorValue(value);
+      console.log("[STRESS] Payload:", payload);
       updateCards(payload);
       addPoint(payload);
       scheduleDraw();
 
       const now = Date.now();
-      if (uploadInFlight || now - lastUploadAt < 1000) return;
+      if (uploadInFlight || now - lastUploadAt < 1000) {
+        console.log("[STRESS] Skipping upload: uploadInFlight=" + uploadInFlight + ", timeSinceLastUpload=" + (now - lastUploadAt));
+        return;
+      }
       lastUploadAt = now;
       uploadInFlight = true;
+      console.log("[STRESS] Starting sensor payload upload...");
       uploadSensorPayload(payload).finally(() => {
         uploadInFlight = false;
       });
@@ -528,21 +534,33 @@
       });
       serialReader = decoder.readable.getReader();
       let buffer = "";
+      let totalBytesRead = 0;
+      let totalLinesProcessed = 0;
 
       try {
         while (!serialStopping) {
           const { value, done } = await serialReader.read();
           if (done) break;
+          totalBytesRead += value.length;
+          console.log(`[STRESS] Raw serial data (${value.length} bytes):`, value);
           buffer += value;
           const lines = buffer.split(/\r?\n/);
           buffer = lines.pop() || "";
           for (const line of lines) {
-            const match = line.trim().match(/^-?\d+$/);
+            const trimmed = line.trim();
+            console.log(`[STRESS] Processing line: "${trimmed}"`);
+            const match = trimmed.match(/^-?\d+$/);
             if (match) {
-              reportSensorValue(Number(match[0]));
+              const value = Number(match[0]);
+              console.log(`[STRESS] ✓ Parsed sensor value: ${value}`);
+              reportSensorValue(value);
+              totalLinesProcessed++;
+            } else {
+              console.log(`[STRESS] ✗ Line didn't match number pattern: "${trimmed}"`);
             }
           }
         }
+        console.log(`[STRESS] Stream ended. Total bytes: ${totalBytesRead}, Processed lines: ${totalLinesProcessed}`);
       } finally {
         serialReader.releaseLock();
         serialReader = null;
@@ -562,17 +580,23 @@
 
       try {
         serialStopping = false;
+        console.log("[STRESS] Requesting serial port...");
         serialPort = await navigator.serial.requestPort();
+        console.log(`[STRESS] ✓ Port selected. Opening with 9600 baud...`);
         await serialPort.open({ baudRate: 9600 });
+        console.log(`[STRESS] ✓ Port opened successfully`);
         connectBtn.disabled = true;
         disconnectBtn.disabled = false;
         setStatus("裝置已連線，等待感測資料…", "#67b2ff");
+        console.log("[STRESS] Starting serial read task...");
         serialReadTask = readSerialStream();
         serialReadTask.catch((error) => {
+          console.error("[STRESS] Serial read error:", error);
           if (!serialStopping) {
             setStatus(`裝置讀取失敗：${error.message || "請重新連線"}`, "#ef6b6b");
           }
         }).finally(async () => {
+          console.log("[STRESS] Serial read task ended");
           serialReadTask = null;
           connectBtn.disabled = false;
           disconnectBtn.disabled = true;
@@ -582,6 +606,7 @@
           serialPort = null;
         });
       } catch (error) {
+        console.error("[STRESS] Connection error:", error);
         setStatus(`無法連接裝置：${error.message || "已取消或裝置忙碌"}`, "#ef6b6b");
       }
     }
