@@ -510,6 +510,10 @@
           body: JSON.stringify(payload),
         });
         if (!response.ok) {
+          if (response.status === 401 && !req.headers.Authorization) {
+            setStatus("資料上傳需要登入。請先到掃描頁登入。", "#95a3b8");
+            return;
+          }
           throw new Error(`HTTP ${response.status}`);
         }
       } catch (error) {
