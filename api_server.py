@@ -1755,6 +1755,7 @@ def _resolve_user_id_from_bearer(token: str, supabase_url: str, service_key: str
 
 
 def _resolve_verified_user_id_from_bearer(token: str, supabase_url: str, service_key: str) -> str | None:
+    print(f"[STRESS] Verifying token (length: {len(token)}, starts with: {token[:20]}...)")
     req = urllib.request.Request(
         f"{supabase_url}/auth/v1/user",
         headers={
@@ -1766,9 +1767,12 @@ def _resolve_verified_user_id_from_bearer(token: str, supabase_url: str, service
     try:
         with urllib.request.urlopen(req, timeout=8) as resp:
             if resp.status != 200:
+                print(f"[STRESS] Supabase /auth/v1/user returned HTTP {resp.status}")
                 return None
             data = json.loads(resp.read())
             user_id = str(data.get("id", "")).strip() if isinstance(data, dict) else ""
+            if user_id:
+                print(f"[STRESS] ✓ Token verified, user_id: {user_id[:12]}...")
             return user_id or None
     except Exception as exc:
         print(f"[STRESS] Token verification failed: {exc}")
@@ -4101,22 +4105,30 @@ def stress_user_latest():
 
 @app.post("/stress/user/report")
 def stress_user_report():
+    print("[STRESS] /stress/user/report called")
     supabase_url, service_key = _get_supabase_config()
     if not supabase_url or not service_key:
+        print("[STRESS] Supabase not configured")
         return jsonify({"error": "supabase_not_configured"}), 503
 
     token = _extract_bearer_token()
     if not token:
+        print("[STRESS] No bearer token provided")
         return jsonify({"error": "missing_bearer"}), 401
+    
+    print(f"[STRESS] Extracted token (length: {len(token)})")
 
     user_id = _resolve_verified_user_id_from_bearer(token, supabase_url, service_key)
     if not user_id:
+        print("[STRESS] Token verification failed, returning 401")
         return jsonify({"error": "invalid_token"}), 401
 
+    print(f"[STRESS] User verified: {user_id[:12]}...")
     payload = request.get_json(silent=True) or {}
     normalized = _normalize_stress_payload(payload, fallback_source="browser_serial_fsr")
     _save_latest_stress_for_user(user_id, normalized)
     _append_stress_history_for_user(user_id, normalized)
+    print(f"[STRESS] Payload saved successfully")
     return jsonify({"ok": True, "stress": normalized})
 
 
