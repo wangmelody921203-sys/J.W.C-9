@@ -69,6 +69,7 @@ def _default_stress_payload(source: str = "unavailable") -> dict:
         "source": source,
         "timestamp": 0,
         "is_stale": True,
+        "stale_seconds": 5,
         "sensor_value": 0,
         "smoothed_value": 0.0,
         "normalized": 0.0,
@@ -93,10 +94,14 @@ def _normalize_stress_payload(payload: dict, fallback_source: str = "stress_inge
     if stress_level not in {"low", "medium", "high", "unknown"}:
         stress_level = "unknown"
 
+    stale_seconds = int(payload.get("stale_seconds") or _STRESS_STALE_SECONDS)
+    stale_seconds = max(1, stale_seconds)
+
     return {
         "source": str(payload.get("source") or fallback_source),
         "timestamp": ts,
         "is_stale": bool(payload.get("is_stale", False)),
+        "stale_seconds": stale_seconds,
         "sensor_value": sensor_value,
         "smoothed_value": smoothed_value,
         "normalized": normalized,
