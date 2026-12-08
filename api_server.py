@@ -291,25 +291,32 @@ def _ensure_detection_runtime() -> tuple[bool, str | None]:
 _GEMINI_CLIENT = None
 _GROQ_CLIENT = None
 _GROQ_MODEL_NAME = None
+_GEMINI_INIT_FAILED = False
+_GROQ_INIT_FAILED = False
 
 
 def _get_gemini_client():
     """延遲初始化 Gemini client；若無金鑰則回傳 None。"""
-    global _GEMINI_CLIENT
+    global _GEMINI_CLIENT, _GEMINI_INIT_FAILED
     if _GEMINI_CLIENT is not None:
         return _GEMINI_CLIENT
+    if _GEMINI_INIT_FAILED:
+        return None
     api_key = os.environ.get("GEMINI_API_KEY", "").strip()
     if not api_key:
+        _GEMINI_INIT_FAILED = True
         return None
     try:
         from google import genai
         _GEMINI_CLIENT = genai.Client(api_key=api_key)
-    except Exception:
+    except Exception as e:
         try:
             import google.generativeai as genai
             genai.configure(api_key=api_key)
             _GEMINI_CLIENT = genai
         except Exception:
+            app.logger.warning(f"Failed to initialize Gemini client: {e}")
+            _GEMINI_INIT_FAILED = True
             return None
     return _GEMINI_CLIENT
 
@@ -331,16 +338,21 @@ def _get_groq_model_candidates() -> list[str]:
 
 def _get_groq_client():
     """延遲初始化 Groq client；若無金鑰則回傳 None。"""
-    global _GROQ_CLIENT
+    global _GROQ_CLIENT, _GROQ_INIT_FAILED
     if _GROQ_CLIENT is not None:
         return _GROQ_CLIENT
+    if _GROQ_INIT_FAILED:
+        return None
     api_key = os.environ.get("GROQ_API_KEY", "")
     if not api_key:
+        _GROQ_INIT_FAILED = True
         return None
     try:
         from groq import Groq
         _GROQ_CLIENT = Groq(api_key=api_key)
-    except Exception:
+    except Exception as e:
+        app.logger.warning(f"Failed to initialize Groq client: {e}")
+        _GROQ_INIT_FAILED = True
         return None
     return _GROQ_CLIENT
 
