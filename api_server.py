@@ -365,7 +365,7 @@ def _call_gemini_chat(*, messages: list[dict], max_tokens: int = 1200, temperatu
     deadline = time.monotonic() + 26.0
     configured_model = str(os.environ.get("GEMINI_MODEL", "")).strip()
     model_candidates = []
-    for candidate in ["gemini-3.6-flash", configured_model, "gemini-3.5-flash-lite", "gemini-3.5-flash"]:
+    for candidate in ["gemini-2.0-flash", configured_model, "gemini-1.5-flash", "gemini-1.5-pro"]:
         if candidate and candidate not in model_candidates:
             model_candidates.append(candidate)
 
