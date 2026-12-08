@@ -326,7 +326,7 @@ def _get_groq_model_candidates() -> list[str]:
     seen: set[str] = set()
     candidates: list[str] = []
     configured = str(os.environ.get("GROQ_MODEL", "")).strip()
-    for name in [configured, "llama-3.3-70b-versatile", "llama-3.1-70b-versatile", "llama-3.1-8b-instant"]:
+    for name in [configured, "openai/gpt-oss-120b", "openai/gpt-oss-20b"]:
         if not name:
             continue
         normalized = name.strip()
@@ -357,7 +357,7 @@ def _get_groq_client():
     return _GROQ_CLIENT
 
 
-def _call_gemini_chat(*, messages: list[dict], max_tokens: int = 1200, temperature: float = 0.65) -> tuple[str, str]:
+def _call_gemini_chat(*, messages: list[dict], max_tokens: int = 1200) -> tuple[str, str]:
     """以 Gemini 生成回覆，將歷史 messages 轉成單一 prompt。"""
     client = _get_gemini_client()
     if client is None:
@@ -365,7 +365,7 @@ def _call_gemini_chat(*, messages: list[dict], max_tokens: int = 1200, temperatu
     deadline = time.monotonic() + 26.0
     configured_model = str(os.environ.get("GEMINI_MODEL", "")).strip()
     model_candidates = []
-    for candidate in ["gemini-2.0-flash", configured_model, "gemini-1.5-flash", "gemini-1.5-pro"]:
+    for candidate in ["gemini-3.5-flash-lite", configured_model, "gemini-3.6-flash", "gemini-3.8-flash"]:
         if candidate and candidate not in model_candidates:
             model_candidates.append(candidate)
 
@@ -396,7 +396,6 @@ def _call_gemini_chat(*, messages: list[dict], max_tokens: int = 1200, temperatu
                     contents=prompt,
                     config={
                         "max_output_tokens": max_tokens,
-                        "temperature": temperature,
                         "system_instruction": system_instruction,
                         "http_options": {
                             "timeout": 12000,
@@ -4537,7 +4536,6 @@ def generate():
             reply, model_name = _call_gemini_chat(
                 messages=groq_messages,
                 max_tokens=1200,
-                temperature=0.7,
             )
         else:
             reply, model_name = _call_groq_chat_with_fallback(

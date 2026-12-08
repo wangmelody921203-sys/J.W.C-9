@@ -46,7 +46,7 @@ class GeminiTimeoutTests(unittest.TestCase):
              patch("api_server.time.monotonic", side_effect=[0, 0, 12]):
             reply, model = _call_gemini_chat(messages=[{"role": "user", "content": "你好"}])
         self.assertEqual(reply, "我在這裡陪你。")
-        self.assertEqual(model, "gemini-3.5-flash-lite")
+        self.assertEqual(model, "gemini-3.6-flash")
         self.assertEqual(client.models.generate_content.call_count, 2)
 
     def test_deadline_then_retired_configured_model_tries_next_model(self) -> None:
@@ -61,7 +61,7 @@ class GeminiTimeoutTests(unittest.TestCase):
              patch("api_server.time.monotonic", side_effect=[0, 0, 12, 12.1]):
             reply, model = _call_gemini_chat(messages=[{"role": "user", "content": "你好"}])
         self.assertEqual(reply, "我在這裡陪你。")
-        self.assertEqual(model, "gemini-3.5-flash-lite")
+        self.assertEqual(model, "gemini-3.6-flash")
 
     def test_request_has_bounded_timeout_and_disables_sdk_retries(self) -> None:
         client = Mock()
