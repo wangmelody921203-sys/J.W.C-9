@@ -468,6 +468,8 @@ def _call_groq_chat_with_fallback(client, *, messages: list[dict], max_tokens: i
             message = str(exc).lower()
             if "does not exist" in message or "no access" in message or "not found" in message or "model unavailable" in message:
                 continue
+            if "timeout" in message or "connection" in message or "temporarily unavailable" in message:
+                continue
             raise
     if last_error is not None:
         raise last_error
